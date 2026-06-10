@@ -1,0 +1,71 @@
+#!/bin/bash
+# Skill Activation Evaluation Script (LLM Eval Mode)
+#
+# This script uses Claude API to evaluate whether a skill should be activated
+# based on the current user prompt and skill description.
+#
+# Usage: activation_eval.sh <skill-name> <skill-description>
+# Environment: ANTHROPIC_API_KEY must be set
+
+set -euo pipefail
+
+# Script configuration
+SKILL_NAME="${1:-}"
+SKILL_DESCRIPTION="${2:-}"
+API_KEY="${ANTHROPIC_API_KEY:-}"
+
+# Validate inputs
+if [[ -z "$SKILL_NAME" || -z "$SKILL_DESCRIPTION" ]]; then
+    echo "Error: Missing required arguments" >&2
+    echo "Usage: $0 <skill-name> <skill-description>" >&2
+    exit 1
+fi
+
+if [[ -z "$API_KEY" ]]; then
+    echo "Error: ANTHROPIC_API_KEY environment variable not set" >&2
+    exit 1
+fi
+
+# Read user prompt from stdin (passed by UserPromptSubmit hook)
+USER_PROMPT=$(cat)
+
+if [[ -z "$USER_PROMPT" ]]; then
+    # No prompt to evaluate
+    exit 0
+fi
+
+# Call Claude API with Haiku (fast and cost-effective)
+# Using the Messages API format
+RESPONSE=$(curl -s https://api.anthropic.com/v1/messages \
+    --max-time 5 \
+    -H "x-api-key: $API_KEY" \
+    -H "anthropic-version: 2023-06-01" \
+    -H "content-type: application/json" \
+    -d @- <<EOF
+{
+    "model": "claude-3-haiku-20240307",
+    "max_tokens": 100,
+    "messages": [{
+        "role": "user",
+        "content": "You are a skill activation evaluator. Determine if the skill '\$(SKILL_NAME)' should be activated.\n\nSkill Description: \$(SKILL_DESCRIPTION)\n\nUser Request: \$(USER_PROMPT)\n\nAnswer ONLY 'YES' or 'NO' based on relevance:\n- YES: If the user request clearly relates to the skill's purpose\n- NO: If the user request is unrelated or tangentially related\n\nAnswer:"
+    }]
+  }
+EOF
+)
+
+# Extract decision from response
+DECISION=$(echo "$RESPONSE" | grep -oP '"content":\s*"\K[^"]*' | head -1 | tr '[:lower:]' '[:upper:]' || echo "NO")
+
+# Output activation instruction if YES
+if [[ "$DECISION" == "YES" ]]; then
+    echo ""
+    echo "=== SKILL ACTIVATION RECOMMENDED ==="
+    echo "Skill: $SKILL_NAME"
+    echo "Reason: User request matches skill purpose"
+    echo "Action: Activate with '/${SKILL_NAME}' or Skill('${SKILL_NAME}')"
+    echo "====================================="
+    exit 0
+fi
+
+# No activation needed
+exit 0

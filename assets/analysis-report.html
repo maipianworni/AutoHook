@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill Hook Analysis Report - {skill-name}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                         "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .info-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .info-table td:first-child {
+            font-weight: 600;
+            color: #555;
+            width: 150px;
+        }
+
+        .score-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .score-table th,
+        .score-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .score-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .score-table .total-row {
+            background: #f0f4ff;
+            font-weight: 700;
+        }
+
+        .score-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        .recommendation {
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .recommendation.full {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+
+        .recommendation.partial {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+        }
+
+        .recommendation.none {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+
+        .recommendation.activation_assist {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .recommendation h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.full { background: #28a745; color: white; }
+        .badge.partial { background: #ffc107; color: #333; }
+        .badge.none { background: #dc3545; color: white; }
+        .badge.activation_assist { background: #17a2b8; color: white; }
+
+        .hooks-list {
+            list-style: none;
+        }
+
+        .hooks-list li {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .hooks-list .event {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .hooks-list .purpose {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .hooks-list code {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+        }
+
+        .no-hooks {
+            padding: 20px;
+            background: #f8d7da;
+            border-radius: 6px;
+            color: #721c24;
+        }
+
+        .no-hooks-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .no-hooks-table td {
+            padding: 10px;
+            border-bottom: 1px solid #e5c5c5;
+        }
+
+        .no-hooks-table td:first-child {
+            font-weight: 600;
+            width: 40%;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .container {
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Skill Hook Analysis Report</h1>
+            <div class="subtitle">{skill-name}</div>
+        </div>
+
+        <div class="content">
+            <!-- Basic Info -->
+            <div class="section">
+                <h2>Basic Information</h2>
+                <table class="info-table">
+                    <tr>
+                        <td>Skill Name</td>
+                        <td>{name}</td>
+                    </tr>
+                    <tr>
+                        <td>Category</td>
+                        <td>{category}</td>
+                    </tr>
+                    <tr>
+                        <td>Analysis Date</td>
+                        <td>{date}</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Five Dimension Scores -->
+            <div class="section">
+                <h2>Five Dimension Scores</h2>
+                <table class="score-table">
+                    <thead>
+                        <tr>
+                            <th>Dimension</th>
+                            <th>Score</th>
+                            <th>Evidence</th>
+                            <th>Visual</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Automation Feasibility</td>
+                            <td>{automation_score}</td>
+                            <td>{automation_evidence}</td>
+                            <td>
+                                <div class="score-bar">
+                                    <div class="score-bar-fill" style="width: {automation_percent}%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Trigger Certainty</td>
+                            <td>{trigger_score}</td>
+                            <td>{trigger_evidence}</td>
+                            <td>
+                                <div class="score-bar">
+                                    <div class="score-bar-fill" style="width: {trigger_percent}%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Result Certainty</td>
+                            <td>{result_score}</td>
+                            <td>{result_evidence}</td>
+                            <td>
+                                <div class="score-bar">
+                                    <div class="score-bar-fill" style="width: {result_percent}%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Enforcement Level</td>
+                            <td>{enforcement_score}</td>
+                            <td>{enforcement_evidence}</td>
+                            <td>
+                                <div class="score-bar">
+                                    <div class="score-bar-fill" style="width: {enforcement_percent}%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Side Effect Control</td>
+                            <td>{side_effect_score}</td>
+                            <td>{side_effect_evidence}</td>
+                            <td>
+                                <div class="score-bar">
+                                    <div class="score-bar-fill" style="width: {side_effect_percent}%"></div>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="total-row">
+                            <td><strong>Total (Recommendation Score)</strong></td>
+                            <td><strong>{total_score}</strong></td>
+                            <td colspan="2">{calculation}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Hook Recommendation -->
+            <div class="section">
+                <h2>Hook Recommendation</h2>
+                <div class="recommendation {recommendation_class}">
+                    <h3>
+                        <span class="badge {recommendation_class}">{recommendation}</span>
+                        {recommendation_title}
+                    </h3>
+                    <p><strong>Rationale:</strong> {rationale}</p>
+                    <p><strong>Decision Path:</strong> {decision_path}</p>
+                </div>
+            </div>
+
+            <!-- Proposed Hooks (if any) -->
+            {proposed_hooks_section}
+
+            <!-- Not Hooked Content (if any) -->
+            {not_hooked_section}
+
+            <!-- Analysis Conclusion -->
+            <div class="section">
+                <h2>Analysis Conclusion</h2>
+                <div style="line-height: 1.8; color: #555;">
+                    {conclusion}
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Generated by hook-from-skill meta-skill
+        </div>
+    </div>
+</body>
+</html>
